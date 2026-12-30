@@ -20,7 +20,7 @@ jobs:
         run: |
           brew install dpkg || true
           brew install ldid || brew install ldid-procursus || true
-          which ldid dpkg-deb clang go python3
+          python3 -c 'import numpy' 2>/dev/null || python3 -m pip install --break-system-packages numpy || python3 -m pip install numpy; which ldid dpkg-deb clang go python3
           xcodebuild -version
       - name: Aterskapa build/ fran upstream-paket
         run: |
