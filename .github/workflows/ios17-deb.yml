@@ -71,7 +71,7 @@ jobs:
           cp(root/'usr/libexec/encore-lite/decrypt','build/ios15/19G71/decrypt/ipadecrypt-helper-arm64')
           if (root/'Applications/EncoreLite.app').exists(): cpdir(root/'Applications/EncoreLite.app','build/app/EncoreLite.app')
           cp(share/'16/catalog.tsv' if (share/'16/catalog.tsv').is_file() else share/'catalog.tsv','build/sdk/SDK16.tsv')
-          cp(lib/'16/EncoreApps16.dylib','build/mobile/EncoreApps16.dylib')
+          cp(lib/'16/EncoreApps16.dylib' if (lib/'16/EncoreApps16.dylib').is_file() else root/'usr/lib/EncoreApps16.dylib','build/mobile/EncoreApps16.dylib')
           sys.path.insert(0,'scripts')
           try:
               import build_ios16_tbds
