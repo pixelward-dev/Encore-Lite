@@ -76,7 +76,7 @@ jobs:
           try:
               import build_ios16_tbds
               cache=Path(str(build_ios16_tbds.CACHE)); print('TBD-cache:',cache)
-              cache.mkdir(parents=True,exist_ok=True)
+              subprocess.run(['bash','scripts/ios15_baseline.sh','20H19'],check=True)
           except Exception as e: print('cache-varning:',e)
           PY
           python3 /tmp/reconstruct.py
