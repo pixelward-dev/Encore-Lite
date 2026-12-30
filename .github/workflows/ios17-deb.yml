@@ -45,7 +45,7 @@ jobs:
           root=Path('/tmp/upstream/var/jb')
           if not root.exists(): root=Path('/tmp/upstream')
           lib=root/'usr/lib/encore-lite'; share=root/'usr/share/encore-lite'
-          print('payload lib:',sorted(str(p.relative_to(root)) for p in lib.rglob('*') if p.is_file())[:80])
+          print('payload share:',sorted(str(p.relative_to(root)) for p in (root/'usr/share').rglob('*') if p.is_file())[:80]); print('payload lib:',sorted(str(p.relative_to(root)) for p in lib.rglob('*') if p.is_file())[:80])
           def cp(src,dst):
               src=Path(src); dst=Path(dst); dst.parent.mkdir(parents=True,exist_ok=True)
               assert src.exists(), f'saknas i upstream-paket: {src}'
@@ -62,7 +62,7 @@ jobs:
           for p in sorted((lib/'16').glob('*.dylib')): cp(p,Path('build/ios16/build')/p.name)
           if (lib/'16/macos').exists():
               for p in sorted((lib/'16/macos').glob('*.dylib')): cp(p,Path('build/ios16/macos')/p.name)
-          cpdir(share/'16','build/ios16/build/tables')
+          cpdir(share/'16','build/ios16/build/tables') if (share/'16').is_dir() else [cpfile(p,f'build/ios16/build/tables/{p.name}') for p in sorted(share.iterdir()) if p.is_file() and p.suffix in ('.txt','.tsv')]
           sub={'libswiftObservation.dylib':'observation','libswiftSynchronization.dylib':'synchronization','libswift_errno.dylib':'swift-darwin','libswift_stdio.dylib':'swift-darwin','libswift_signal.dylib':'swift-darwin','ImagePlayground.dylib':'image-playground','ContactProvider.dylib':'contacts'}
           for p in sorted((lib/'15').glob('*.dylib')):
               cp(p,Path('build/ios15/19G71')/sub.get(p.name,'compat')/p.name)
