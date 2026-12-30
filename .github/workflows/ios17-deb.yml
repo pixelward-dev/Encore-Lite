@@ -1,0 +1,95 @@
+# Bygger iOS 17-kompatibel .deb som artifact endast. Ingen publicering/release.
+# GPL: LICENSE behalls oforandrad och ingar i artifacten. Scope: endast SL-fix, inte PayPal.
+# Kompatibilitetsbiblioteken kraver IPSW-dyld-cacher som inte finns i repot (docs/IOS17.md),
+# sa de ateranvands oforandrade fran upstream publicerade paket; patcher/tweaks byggs fran kallkod.
+name: Build iOS17 compat deb (artifact only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Installera verktyg
+        run: |
+          brew install dpkg || true
+          brew install ldid || brew install ldid-procursus || true
+          which ldid dpkg-deb clang go python3
+          xcodebuild -version
+      - name: Aterskapa build/ fran upstream-paket
+        run: |
+          cat > /tmp/reconstruct.py <<'PY'
+          import re, shutil, subprocess, sys, urllib.request
+          from pathlib import Path
+          base='https://repo.px86.dev/'
+          text=urllib.request.urlopen(base+'Packages',timeout=60).read().decode('utf-8','replace')
+          stanzas=[]
+          for block in text.split('\n\n'):
+              d=dict(re.findall(r'^([A-Za-z-]+): (.+)$',block,re.M))
+              if d.get('Architecture')=='iphoneos-arm64' and 'encore' in d.get('Package','') and d.get('Filename'):
+                  stanzas.append(d)
+          print('kandidater:',[(s.get('Package'),s.get('Version'),s.get('Filename')) for s in stanzas])
+          assert stanzas, 'inget iphoneos-arm64 encore-paket i Packages'
+          def ver(s): return tuple(int(x) for x in re.findall(r'\d+',s.get('Version','0')))
+          pkg=max(stanzas,key=ver)
+          url=urllib.request.urljoin(base,pkg['Filename'])
+          print('hamtar',url)
+          Path('/tmp/upstream.deb').write_bytes(urllib.request.urlopen(url,timeout=300).read())
+          subprocess.run(['dpkg-deb','-x','/tmp/upstream.deb','/tmp/upstream'],check=True)
+          root=Path('/tmp/upstream/var/jb')
+          if not root.exists(): root=Path('/tmp/upstream')
+          lib=root/'usr/lib/encore-lite'; share=root/'usr/share/encore-lite'
+          print('payload lib:',sorted(str(p.relative_to(root)) for p in lib.rglob('*') if p.is_file())[:80])
+          def cp(src,dst):
+              src=Path(src); dst=Path(dst); dst.parent.mkdir(parents=True,exist_ok=True)
+              assert src.exists(), f'saknas i upstream-paket: {src}'
+              shutil.copy2(src,dst); print(src,'->',dst)
+          def cpdir(src,dst):
+              src=Path(src); assert src.exists(), f'saknas i upstream-paket: {src}'
+              for p in src.rglob('*'):
+                  if p.is_file(): cp(p,Path(dst)/p.relative_to(src))
+          for system in ('17.0','17.1','17.2','17.3'):
+              cp(lib/system/'EncoreApps16.dylib',f'build/ios17/ref/{system}/compat/EncoreApps17.dylib')
+              for n in ('libswift_errno.dylib','libswift_stdio.dylib','libswift_signal.dylib'):
+                  cp(lib/system/n,f'build/ios17/ref/{system}/compat/{n}')
+              cpdir(share/system,f'build/ios17/ref/{system}/compat/data')
+          for p in sorted((lib/'16').glob('*.dylib')): cp(p,Path('build/ios16/build')/p.name)
+          if (lib/'16/macos').exists():
+              for p in sorted((lib/'16/macos').glob('*.dylib')): cp(p,Path('build/ios16/macos')/p.name)
+          cpdir(share/'16','build/ios16/build/tables')
+          sub={'libswiftObservation.dylib':'observation','libswiftSynchronization.dylib':'synchronization','libswift_errno.dylib':'swift-darwin','libswift_stdio.dylib':'swift-darwin','libswift_signal.dylib':'swift-darwin','ImagePlayground.dylib':'image-playground','ContactProvider.dylib':'contacts'}
+          for p in sorted((lib/'15').glob('*.dylib')):
+              cp(p,Path('build/ios15/19G71')/sub.get(p.name,'compat')/p.name)
+          cpdir(share/'15','build/ios15/19G71/tables')
+          cp(root/'usr/libexec/encore-lite/widget-memory','build/widget-memory/encore-widget-memory')
+          cp(root/'usr/libexec/encore-lite/decrypt','build/ios15/19G71/decrypt/ipadecrypt-helper-arm64')
+          if (root/'Applications/EncoreLite.app').exists(): cpdir(root/'Applications/EncoreLite.app','build/app/EncoreLite.app')
+          cp(share/'16/catalog.tsv','build/sdk/SDK16.tsv')
+          cp(lib/'16/EncoreApps16.dylib','build/mobile/EncoreApps16.dylib')
+          sys.path.insert(0,'scripts')
+          try:
+              import build_ios16_tbds
+              cache=Path(str(build_ios16_tbds.CACHE)); print('TBD-cache:',cache)
+              cache.mkdir(parents=True,exist_ok=True)
+          except Exception as e: print('cache-varning:',e)
+          PY
+          python3 /tmp/reconstruct.py
+      - name: Bygg deb
+        run: python3 tweak/build.py
+      - name: Visa resultat
+        if: always()
+        run: ls -lh build/tweak/*.deb || true
+      - name: Ladda upp artifact (ingen release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: encore-lite-ios17-deb
+          path: |
+            build/tweak/*.deb
+            LICENSE
+          if-no-files-found: error
