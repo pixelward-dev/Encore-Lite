@@ -63,8 +63,8 @@ jobs:
           if (lib/'16/macos').exists():
               for p in sorted((lib/'16/macos').glob('*.dylib')): cp(p,Path('build/ios16/macos')/p.name)
           cpdir(share/'16','build/ios16/build/tables') if (share/'16').is_dir() else [cp(p,f'build/ios16/build/tables/{p.name}') for p in sorted(share.iterdir()) if p.is_file() and p.suffix in ('.txt','.tsv')]
-          sub={'libswiftObservation.dylib':'observation','libswiftSynchronization.dylib':'synchronization','libswift_errno.dylib':'swift-darwin','libswift_stdio.dylib':'swift-darwin','libswift_signal.dylib':'swift-signal','ImagePlayground.dylib':'image-playground','ContactProvider.dylib':'contacts'}
-          for p in sorted((lib/'15').glob('*.dylib')):
+          sub={'libswiftObservation.dylib':'observation','libswiftSynchronization.dylib':'synchronization','libswift_errno.dylib':'swift-darwin','libswift_stdio.dylib':'swift-darwin','libswift_signal.dylib':'swift-signal','ImagePlayground':'image-playground','ContactProvider':'contacts'}
+          for p in sorted((lib/'15').glob('*')):
               cp(p,Path('build/ios15/19G71')/sub.get(p.name,'compat')/p.name)
           cpdir(share/'15','build/ios15/19G71/compat/data'); [cp(lib/'15'/a,f'build/ios15/19G71/{b}') for a,b in [('ImagePlayground.dylib','image-playground/ImagePlayground15.dylib'),('ContactProvider.dylib','contacts/EncoreContactProvider15.dylib')] if (lib/'15'/a).is_file()]
           cp(root/'usr/libexec/encore-lite/widget-memory','build/widget-memory/encore-widget-memory')
