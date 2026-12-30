@@ -1,5 +1,5 @@
 # Codemagic equivalent of .github/workflows/ios17-deb.yml (SL-fix only).
-# Manual build only; artifact only, no publishing/release.
+# Manual build only; artifact only, no publishing/release. Upstream 0.6.8: iOS 16 tables at share root (fixed in ios17-deb.yml reconstruct).
 # The run: steps are read from the GitHub workflow so both stay in sync;
 # actions/checkout, actions/setup-go and actions/upload-artifact are
 # replaced by Codemagic checkout, the Go check below and artifacts:.
