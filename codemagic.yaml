@@ -6,7 +6,7 @@
 workflows:
   ios17-deb:
     name: iOS 17 deb (SL-fix)
-    max_build_duration: 60
+    max_build_duration: 120
     instance_type: mac_mini_m2
     environment:
       xcode: latest
