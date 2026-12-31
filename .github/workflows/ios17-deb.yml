@@ -10,7 +10,7 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -81,7 +81,7 @@ jobs:
           PY
           python3 /tmp/reconstruct.py
       - name: Bygg deb
-        run: python3 tweak/build.py
+        run: bash scripts/sl_build_compat17.sh && python3 tweak/build.py
       - name: Visa resultat
         if: always()
         run: ls -lh build/tweak/*.deb || true
