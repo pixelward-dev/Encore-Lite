@@ -5,7 +5,7 @@
 // index the witness table with (0 - requirement base). The app's conformance names the type all the same: in its list of witnesses for
 // requirements, where the runtime skips those it does not know.
 #include <stddef.h>
-#include <stdint.h>
+#include <stdio.h>
 
 static const void *typeInConformance(void *table, const void *type);
 #define ENCORE_TYPE_IN_CONFORMANCE typeInConformance
@@ -28,14 +28,14 @@ static const void *typeInConformance(void *table, const void *type) {
     const int32_t *at = conformance + 4;
     if (flags & 1u << 6) at++;                                       // the module of a retroactive conformance
     at += 3 * (flags >> 8 & 0xff);                                   // the requirements of a conditional one
-    const char *name = NULL;
+    const char *name = NULL; const char *unknown[16]; uint32_t unknowns = 0;
     for (uint32_t i = 0, count = (uint32_t)*at++; i < count; i++, at += 2) {
         const char *found = (const char *)(at + 1) + (at[1] & ~1);
         if (!(at[1] & 1) || relative(at) || *found == '\xff') continue;      // a function; a requirement that this iOS has; a conformance
-        if (name) return NULL;                                       // two that it does not have: which one is not known
+        if (unknowns < 16) unknown[unknowns] = found; unknowns++; if (name) continue;                                       // two that it does not have: which one is not known
         name = found;
     }
-    if (!name) return NULL;
+    if (!name) { fprintf(stderr, "[EncoreLite] swift_getAssociatedTypeWitness: no unknown requirement, conformance %p", (const void *)conformance); fputc(10, stderr); return NULL; } fprintf(stderr, "[EncoreLite] swift_getAssociatedTypeWitness: %u unknown requirement(s), conformance %p, using first", unknowns, (const void *)conformance); fputc(10, stderr); for (uint32_t i = 0; i < unknowns && i < 16; i++) { size_t n = 0; while (unknown[i][n]) { const unsigned char c = (unsigned char)unknown[i][n]; n += c >= 0x18 && c < 0x20 ? 9 : c < 0x18 ? 5 : 1; } fprintf(stderr, "[EncoreLite]   unknown[%u] %.*s", i, (int)n, unknown[i]); fputc(10, stderr); }
     size_t length = 0;
     while (name[length]) { const unsigned char c = (unsigned char)name[length]; length += c >= 0x18 && c < 0x20 ? 9 : c < 0x18 ? 5 : 1; }
     const uintptr_t kind = *(const uintptr_t *)type;
