@@ -14,7 +14,7 @@
 // widest correct answer: iOS 16 iterators throw untyped `any Error`.
 #include <dlfcn.h>
 #include <stddef.h>
-#include <stdint.h>
+#include <stdio.h>
 
 typedef struct {
     const void *value;
@@ -64,7 +64,7 @@ MetadataResponse swift_getAssociatedTypeWitness(size_t request, void *table,
     }
 #ifdef ENCORE_TYPE_IN_CONFORMANCE       // tweak/ios17/compat/AssociatedWitness17.c
     else if (!requirement) {
-        const void *found = ENCORE_TYPE_IN_CONFORMANCE(table, type);
+        fprintf(stderr, "[EncoreLite] swift_getAssociatedTypeWitness NULL requirement request %zu table %p type %p base %p", request, table, type, base); fputc(10, stderr); const void *found = ENCORE_TYPE_IN_CONFORMANCE(table, type);
         if (found)
             return (MetadataResponse){found, 0};
     }
@@ -72,7 +72,7 @@ MetadataResponse swift_getAssociatedTypeWitness(size_t request, void *table,
     static TypeWitnessFn original;
     if (!original)
         original = (TypeWitnessFn)dlsym(swiftCore(), "swift_getAssociatedTypeWitness");
-    return original(request, table, type, base, requirement);
+    if (!requirement) { fprintf(stderr, "[EncoreLite] swift_getAssociatedTypeWitness unresolved NULL requirement, calling original"); fputc(10, stderr); } return original(request, table, type, base, requirement);
 }
 
 __attribute__((visibility("default")))
