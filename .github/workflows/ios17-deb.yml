@@ -71,7 +71,7 @@ jobs:
           cp(root/'usr/libexec/encore-lite/decrypt','build/ios15/19G71/decrypt/ipadecrypt-helper-arm64')
           if (root/'Applications/EncoreLite.app').exists(): cpdir(root/'Applications/EncoreLite.app','build/app/EncoreLite.app')
           cp(share/'16/catalog.tsv' if (share/'16/catalog.tsv').is_file() else share/'catalog.tsv','build/sdk/SDK16.tsv')
-          cp(lib/'16/EncoreApps16.dylib' if (lib/'16/EncoreApps16.dylib').is_file() else lib/'EncoreApps16.dylib','build/mobile/EncoreApps16.dylib')
+          cp(lib/'16/EncoreApps16.dylib' if (lib/'16/EncoreApps16.dylib').is_file() else lib/'EncoreApps16.dylib','build/mobile/EncoreApps16.dylib'); [cp(lib/a,f'build/{b}') for a,b in [('libswiftObservation.dylib','observation/libswiftObservation.dylib'),('libswiftSynchronization.dylib','synchronization/libswiftSynchronization.dylib'),('libswift_errno.dylib','swift-darwin/libswift_errno.dylib'),('libswift_stdio.dylib','swift-darwin/libswift_stdio.dylib'),('libswift_signal.dylib','swift-signal/libswift_signal.dylib'),('ImagePlayground','image-playground/ImagePlayground'),('ContactProvider','contacts/ContactProvider')] if (lib/a).is_file()]; cp(root/'Library/MobileSubstrate/DynamicLibraries/EncoreUIKit16.dylib','build/uikit/EncoreUIKit16.dylib') if (root/'Library/MobileSubstrate/DynamicLibraries/EncoreUIKit16.dylib').is_file() else None
           sys.path.insert(0,'scripts')
           try:
               import build_ios16_tbds
