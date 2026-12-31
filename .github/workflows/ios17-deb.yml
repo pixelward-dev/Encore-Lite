@@ -63,20 +63,20 @@ jobs:
           if (lib/'16/macos').exists():
               for p in sorted((lib/'16/macos').glob('*.dylib')): cp(p,Path('build/ios16/macos')/p.name)
           cpdir(share/'16','build/ios16/build/tables') if (share/'16').is_dir() else [cp(p,f'build/ios16/build/tables/{p.name}') for p in sorted(share.iterdir()) if p.is_file() and p.suffix in ('.txt','.tsv')]
-          sub={'libswiftObservation.dylib':'observation','libswiftSynchronization.dylib':'synchronization','libswift_errno.dylib':'swift-darwin','libswift_stdio.dylib':'swift-darwin','libswift_signal.dylib':'swift-darwin','ImagePlayground.dylib':'image-playground','ContactProvider.dylib':'contacts'}
-          for p in sorted((lib/'15').glob('*.dylib')):
+          sub={'libswiftObservation.dylib':'observation','libswiftSynchronization.dylib':'synchronization','libswift_errno.dylib':'swift-darwin','libswift_stdio.dylib':'swift-darwin','libswift_signal.dylib':'swift-signal','ImagePlayground':'image-playground','ContactProvider':'contacts'}
+          for p in sorted((lib/'15').glob('*')):
               cp(p,Path('build/ios15/19G71')/sub.get(p.name,'compat')/p.name)
-          cpdir(share/'15','build/ios15/19G71/tables')
+          cpdir(share/'15','build/ios15/19G71/compat/data'); [cp(lib/'15'/a,f'build/ios15/19G71/{b}') for a,b in [('ImagePlayground.dylib','image-playground/ImagePlayground15.dylib'),('ContactProvider.dylib','contacts/EncoreContactProvider15.dylib')] if (lib/'15'/a).is_file()]
           cp(root/'usr/libexec/encore-lite/widget-memory','build/widget-memory/encore-widget-memory')
           cp(root/'usr/libexec/encore-lite/decrypt','build/ios15/19G71/decrypt/ipadecrypt-helper-arm64')
           if (root/'Applications/EncoreLite.app').exists(): cpdir(root/'Applications/EncoreLite.app','build/app/EncoreLite.app')
           cp(share/'16/catalog.tsv' if (share/'16/catalog.tsv').is_file() else share/'catalog.tsv','build/sdk/SDK16.tsv')
-          cp(lib/'16/EncoreApps16.dylib' if (lib/'16/EncoreApps16.dylib').is_file() else lib/'EncoreApps16.dylib','build/mobile/EncoreApps16.dylib')
+          cp(lib/'16/EncoreApps16.dylib' if (lib/'16/EncoreApps16.dylib').is_file() else lib/'EncoreApps16.dylib','build/mobile/EncoreApps16.dylib'); [cp(lib/a,f'build/{b}') for a,b in [('libswiftObservation.dylib','observation/libswiftObservation.dylib'),('libswiftSynchronization.dylib','synchronization/libswiftSynchronization.dylib'),('libswift_errno.dylib','swift-darwin/libswift_errno.dylib'),('libswift_stdio.dylib','swift-darwin/libswift_stdio.dylib'),('libswift_signal.dylib','swift-signal/libswift_signal.dylib'),('ImagePlayground','image-playground/ImagePlayground'),('ContactProvider','contacts/ContactProvider')] if (lib/a).is_file()]; cp(root/'Library/MobileSubstrate/DynamicLibraries/EncoreUIKit16.dylib','build/uikit/EncoreUIKit16.dylib') if (root/'Library/MobileSubstrate/DynamicLibraries/EncoreUIKit16.dylib').is_file() else None
           sys.path.insert(0,'scripts')
           try:
               import build_ios16_tbds
               cache=Path(str(build_ios16_tbds.CACHE)); print('TBD-cache:',cache)
-              cache.mkdir(parents=True,exist_ok=True)
+              subprocess.run(['bash','scripts/ios15_baseline.sh','20H19'],check=True)
           except Exception as e: print('cache-varning:',e)
           PY
           python3 /tmp/reconstruct.py

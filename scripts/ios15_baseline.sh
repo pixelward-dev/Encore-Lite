@@ -43,7 +43,7 @@ with zipfile.ZipFile(work / 'os.ipsw') as archive:
 PY
 rm "$work/os.ipsw"
 hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$work/root.dmg"
-cache="$mount/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64"
+cache="$mount/System/Library/Caches/com.apple.dyld/dyld_shared_cache_arm64"; if [[ $build == 20H19 ]]; then mkdir -p build/ios16-cache; cp "$cache"* build/ios16-cache/; ls -lh build/ios16-cache/; fi
 python3 scripts/build_ios16_tbds.py --cache "$cache" --out "$work/tbds"
 for lib in UIKit Foundation SwiftUI libswiftCore.dylib; do
     test -s "$work/tbds/$lib.tbd"

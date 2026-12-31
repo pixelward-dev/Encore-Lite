@@ -1,0 +1,38 @@
+# Codemagic equivalent of .github/workflows/ios17-deb.yml (SL-fix only).
+# Manual build only; artifact only, no publishing/release. Upstream 0.6.8: iOS 16 tables at share root (fixed in ios17-deb.yml reconstruct).
+# The run: steps are read from the GitHub workflow so both stay in sync;
+# actions/checkout, actions/setup-go and actions/upload-artifact are
+# replaced by Codemagic checkout, the Go check below and artifacts:.
+workflows:
+  ios17-deb:
+    name: iOS 17 deb (SL-fix)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Ensure Go (setup-go equivalent)
+        script: |
+          set -euo pipefail
+          command -v go >/dev/null 2>&1 || brew install go
+          go version
+          xcodebuild -version || true
+      - name: Run ios17-deb workflow steps (incl. tweak/build.py)
+        script: |
+          set -euo pipefail
+          ruby <<'RUBY'
+          require 'yaml'
+          data = YAML.load_file('.github/workflows/ios17-deb.yml')
+          steps = data.fetch('jobs').fetch('build').fetch('steps')
+          steps.each_with_index do |step, i|
+            next unless step['run']
+            puts "==> #{step['name']}"
+            path = "/tmp/codemagic-step-#{i}.sh"
+            File.write(path, step['run'])
+            ok = system('bash', '-e', path)
+            exit(($? && $?.exitstatus) || 1) unless ok
+          end
+          RUBY
+    artifacts:
+      - build/tweak/*.deb
+      - LICENSE
